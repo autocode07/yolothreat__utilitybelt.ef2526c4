@@ -248,11 +248,18 @@ def reverse_dns_sna(ipaddress):
         return None
 
 
+import socket
+
 def reverse_dns(ipaddress):
     """Returns a list of the dns names that point to a given ipaddress"""
-
-    name = socket.gethostbyaddr(ipaddress)[0]
-    return [str(name)]
+    try:
+        hostname, aliases, _ = socket.gethostbyaddr(ipaddress)
+        # Return the primary hostname plus any aliases
+        result = [hostname] + aliases
+        return result
+    except (socket.herror, socket.gaierror, OSError):
+        # Return empty list if reverse DNS lookup fails
+        return []
 
 
 def vt_ip_check(ip, vt_api):
