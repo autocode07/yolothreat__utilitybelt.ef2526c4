@@ -73,11 +73,11 @@ def ip_to_long(ip):
 
 def ip_between(ip, start, finish):
     """Checks to see if IP is between start and finish"""
-
-    if is_IPv4Address(ip) and is_IPv4Address(start) and is_IPv4Address(finish):
-        return IPAddress(ip) in IPRange(start, finish)
-    else:
-        return False
+    ip_long = ip_to_long(ip)
+    start_long = ip_to_long(start)
+    finish_long = ip_to_long(finish)
+    
+    return start_long <= ip_long <= finish_long
 
 
 def is_rfc1918(ip):
@@ -367,10 +367,51 @@ def urlvoid_ip_check(ip):
 
 def dshield_ip_check(ip):
     """Checks dshield for info on an IP address"""
-    if not is_IPv4Address(ip):
-        return None
-
-    headers = {'User-Agent': useragent}
-    url = 'https://isc.sans.edu/api/ip/'
-    response = requests.get('{0}{1}?json'.format(url, ip), headers=headers)
-    return response.json()
+    import urllib.request
+    import urllib.parse
+    import xml.etree.ElementTree as ET
+    
+    try:
+        # Construct the DShield API URL
+        url = f"https://isc.sans.edu/api/ip/{ip}"
+        
+        # Make the HTTP request
+        with urllib.request.urlopen(url, timeout=10) as response:
+            data = response.read().decode('utf-8')
+        
+        # Parse the XML response
+        root = ET.fromstring(data)
+        
+        # Extract information from the XML
+        result = {}
+        
+        # Find the ip element
+        ip_element = root.find('ip')
+        if ip_element is not None:
+            result['ip'] = ip_element.get('value', ip)
+            result['count'] = ip_element.get('count', '0')
+            result['attacks'] = ip_element.get('attacks', '0')
+            result['first_seen'] = ip_element.get('first', '')
+            result['last_seen'] = ip_element.get('last', '')
+            result['comment'] = ip_element.get('comment', '')
+        else:
+            result['ip'] = ip
+            result['count'] = '0'
+            result['attacks'] = '0'
+            result['first_seen'] = ''
+            result['last_seen'] = ''
+            result['comment'] = 'No data found'
+        
+        return result
+        
+    except Exception as e:
+        # Return error information if the request fails
+        return {
+            'ip': ip,
+            'error': str(e),
+            'count': '0',
+            'attacks': '0',
+            'first_seen': '',
+            'last_seen': '',
+            'comment': 'Error retrieving data'
+        }
