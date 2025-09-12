@@ -73,11 +73,11 @@ def ip_to_long(ip):
 
 def ip_between(ip, start, finish):
     """Checks to see if IP is between start and finish"""
-
-    if is_IPv4Address(ip) and is_IPv4Address(start) and is_IPv4Address(finish):
-        return IPAddress(ip) in IPRange(start, finish)
-    else:
-        return False
+    ip_long = ip_to_long(ip)
+    start_long = ip_to_long(start)
+    finish_long = ip_to_long(finish)
+    
+    return start_long <= ip_long <= finish_long
 
 
 def is_rfc1918(ip):
